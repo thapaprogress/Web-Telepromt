@@ -100,6 +100,7 @@ export interface EditorViewProps {
   onDeleteCard: (id: string) => void;
   onUpdateSettings: (patch: Partial<PrompterSettings>) => void;
   onLaunchStage: () => void;
+  onLaunchStealthStage: () => void;
   onLaunchRundown: () => void;
   onLaunchInterviewOverlay: () => void;
   onOpenSettings: () => void;
@@ -147,6 +148,7 @@ export function EditorView({
   onDeleteCard,
   onUpdateSettings,
   onLaunchStage,
+  onLaunchStealthStage,
   onLaunchRundown,
   onLaunchInterviewOverlay,
   onOpenSettings,
@@ -173,6 +175,7 @@ export function EditorView({
   const [showSplitPreview, setShowSplitPreview] = useState(true);
   const [showSnapshotsDrawer, setShowSnapshotsDrawer] = useState(false);
   const [isDragOver, setIsDragOver] = useState(false);
+  const [stagePickerOpen, setStagePickerOpen] = useState(false);
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState('');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
@@ -1141,7 +1144,16 @@ export function EditorView({
           </button>
           <button
             type="button"
-            onClick={onLaunchStage}
+            onClick={onLaunchStealthStage}
+            title="Launch active presentation script inside compact transparent stealth overlay (hidden from Zoom screen-share)"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/35 transition-colors whitespace-nowrap shrink-0"
+          >
+            <Shield className="w-3.5 h-3.5" />
+            <span>Stealth Stage</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setStagePickerOpen(true)}
             className="flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold bg-sky-500 hover:bg-sky-400 text-slate-950 transition-colors whitespace-nowrap shrink-0"
           >
             <Play className="w-3.5 h-3.5 fill-current" />
@@ -1636,6 +1648,73 @@ export function EditorView({
           )}
         </main>
       </div>
+
+      {/* 2-Option Launch Stage Mode Picker (Normal Use vs Interview / Zoom Stealth Use) */}
+      {stagePickerOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setStagePickerOpen(false)}
+        >
+          <div
+            className="max-w-lg w-full rounded-2xl border border-slate-700 bg-[#0F172A] p-6 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="font-display text-base font-bold text-white">
+                  Choose Stage Mode
+                </h3>
+                <p className="text-xs text-slate-400 mt-0.5 truncate max-w-sm">
+                  Script: <span className="text-sky-300 font-medium">{activeScript.title}</span>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setStagePickerOpen(false)}
+                className="p-1 rounded-md text-slate-400 hover:text-white hover:bg-slate-800"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setStagePickerOpen(false);
+                  onLaunchStage();
+                }}
+                className="text-left rounded-xl border border-slate-700 bg-slate-900/80 hover:border-sky-400 hover:bg-slate-800/80 p-4 transition-all space-y-2"
+              >
+                <div className="flex items-center gap-2 text-sky-300 font-semibold text-sm">
+                  <Play className="w-4 h-4 fill-current" />
+                  Normal Use (Studio)
+                </div>
+                <p className="text-xs text-slate-400 leading-relaxed">
+                  Full-screen opaque black teleprompter for solo practice, camera recording, or beam-splitter monitor.
+                </p>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setStagePickerOpen(false);
+                  onLaunchStealthStage();
+                }}
+                className="text-left rounded-xl border border-emerald-500/40 bg-emerald-500/10 hover:border-emerald-400 hover:bg-emerald-500/20 p-4 transition-all space-y-2"
+              >
+                <div className="flex items-center gap-2 text-emerald-300 font-semibold text-sm">
+                  <Shield className="w-4 h-4" />
+                  Interview / Zoom Use
+                </div>
+                <p className="text-xs text-slate-300 leading-relaxed">
+                  Transparent, see-through overlay with live opacity slider, always-on-top under webcam &amp; hidden from Zoom screen-share.
+                </p>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Drag & Drop Full-Viewport Import Overlay */}
       {isDragOver && (

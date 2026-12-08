@@ -32,6 +32,7 @@ import type {
   DesktopStealthState,
   InterviewCueCard,
   PrompterSettings,
+  ScriptItem,
   StarTag,
   WebcamAnchorPreset,
 } from '../types/teleprompter';
@@ -40,13 +41,19 @@ import { usePrompterEngine } from '../hooks/usePrompterEngine';
 import { useVoiceSync } from '../hooks/useVoiceSync';
 
 export interface InterviewOverlayProps {
+  scripts: ScriptItem[];
+  activeScript: ScriptItem;
+  initialSource?: 'speech' | 'qa';
   cards: InterviewCueCard[];
   activeCardId: string;
   settings: PrompterSettings;
   isDesktop: boolean;
   stealthState: DesktopStealthState;
   lastGlobalShortcut: { action: DesktopGlobalShortcutAction; seq: number } | null;
+  onSelectScript: (id: string) => void;
+  onAddScript: (title: string, content: string) => void;
   onSelectCard: (id: string) => void;
+  onAddCard: (question: string, answer: string) => void;
   onUpdateSettings: (patch: Partial<PrompterSettings>) => void;
   onSetCaptureProtection: (enabled: boolean) => void;
   onSetHideFromTaskbar: (hidden: boolean) => void;
@@ -75,13 +82,19 @@ function starTagColor(tag: StarTag): string {
 }
 
 export function InterviewOverlay({
+  scripts,
+  activeScript,
+  initialSource = 'speech',
   cards,
   activeCardId,
   settings,
   isDesktop,
   stealthState,
   lastGlobalShortcut,
+  onSelectScript,
+  onAddScript,
   onSelectCard,
+  onAddCard,
   onUpdateSettings,
   onSetCaptureProtection,
   onSetHideFromTaskbar,
@@ -93,6 +106,10 @@ export function InterviewOverlay({
   onOpenSettings,
   onExitOverlay,
 }: InterviewOverlayProps) {
+  const [sourceMode, setSourceMode] = useState<'speech' | 'qa'>(initialSource);
+  const [addModal, setAddModal] = useState<'script' | 'kb' | null>(null);
+  const [newTitle, setNewTitle] = useState('');
+  const [newContent, setNewContent] = useState('');
   const [isPlaying, setIsPlaying] = useState(false);
   const [voiceEnabled, setVoiceEnabled] = useState(false);
   const [activeBulletIdx, setActiveBulletIdx] = useState(0);
@@ -143,14 +160,23 @@ export function InterviewOverlay({
     };
   }, [isDesktop]);
 
-  // Build roll text from fullScript (or fallback cleanly to concatenated bullets)
+  useEffect(() => {
+    setSourceMode(initialSource);
+  }, [initialSource]);
+
+  const isRollActive = sourceMode === 'speech' || settings.overlayViewMode === 'roll';
+
+  // Build roll text from active Presentation Speech or Q&A card
   const rollText = useMemo(() => {
+    if (sourceMode === 'speech') {
+      return activeScript?.content ?? '';
+    }
     if (!activeCard) return '';
     if (activeCard.fullScript.trim()) return activeCard.fullScript;
     return activeCard.bullets
       .map((b) => `${b.tag}: ${b.text}`)
       .join('\n\n');
-  }, [activeCard]);
+  }, [sourceMode, activeScript, activeCard]);
 
   const parsedRoll = useMemo(() => parseScript(rollText), [rollText]);
 
@@ -174,8 +200,8 @@ export function InterviewOverlay({
   const engine = usePrompterEngine({
     wpm: settings.wpm,
     spokenWordCount: parsedRoll.spokenWordCount,
-    isPlaying: settings.overlayViewMode === 'roll' && isPlaying,
-    isVoiceSyncActive: settings.overlayViewMode === 'roll' && voiceEnabled,
+    isPlaying: isRollActive && isPlaying,
+    isVoiceSyncActive: isRollActive && voiceEnabled,
     voiceHybridCruise: settings.voiceHybridCruise,
     lastVoiceMatchAt: lastVoiceMatchAtRef.current,
     honorPauseCues: settings.honorPauseCues,
@@ -187,7 +213,7 @@ export function InterviewOverlay({
   contentRefHolder.current = engine.contentRef.current;
 
   const { voiceState, resetWordPointer } = useVoiceSync({
-    enabled: settings.overlayViewMode === 'roll' && voiceEnabled,
+    enabled: isRollActive && voiceEnabled,
     language: settings.voiceLanguage,
     provider: settings.voiceEngineProvider,
     spokenTokens: parsedRoll.spokenTokens,
@@ -471,35 +497,63 @@ export function InterviewOverlay({
           )}
         </div>
 
-        {/* Center Segmented Switch: Bullets vs Teleprompter Roll */}
-        <div className="electron-no-drag flex items-center gap-0.5 p-0.5 rounded-md bg-slate-950 border border-slate-800 shrink-0">
-          <button
-            type="button"
-            onClick={() => {
-              setIsPlaying(false);
-              onUpdateSettings({ overlayViewMode: 'bullets' });
-            }}
-            className={`flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium transition-colors whitespace-nowrap ${
-              settings.overlayViewMode === 'bullets'
-                ? 'bg-slate-800 text-white'
-                : 'text-slate-400 hover:text-slate-200'
-            }`}
+        {/* Center Segmented Switch: Presentation Speech vs Q&A KB + Always-Visible Opacity */}
+        <div className="electron-no-drag flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-0.5 p-0.5 rounded-md bg-slate-950 border border-slate-800">
+            <button
+              type="button"
+              onClick={() => {
+                setSourceMode('speech');
+                onUpdateSettings({ overlayViewMode: 'roll' });
+              }}
+              className={`flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium transition-colors whitespace-nowrap ${
+                sourceMode === 'speech'
+                  ? 'bg-emerald-500/20 text-emerald-300'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <ScrollText className="w-3 h-3" />
+              Speech
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setIsPlaying(false);
+                setSourceMode('qa');
+                onUpdateSettings({ overlayViewMode: 'bullets' });
+              }}
+              className={`flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium transition-colors whitespace-nowrap ${
+                sourceMode === 'qa'
+                  ? 'bg-sky-500/20 text-sky-300'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <ListChecks className="w-3 h-3" />
+              Q&amp;A KB
+            </button>
+          </div>
+          <label
+            title="Live see-through opacity"
+            className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-950 border border-slate-800 text-[10px] text-slate-300 whitespace-nowrap"
           >
-            <ListChecks className="w-3 h-3" />
-            Bullets
-          </button>
-          <button
-            type="button"
-            onClick={() => onUpdateSettings({ overlayViewMode: 'roll' })}
-            className={`flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium transition-colors whitespace-nowrap ${
-              settings.overlayViewMode === 'roll'
-                ? 'bg-slate-800 text-white'
-                : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            <ScrollText className="w-3 h-3" />
-            Roll
-          </button>
+            <span>Op</span>
+            <input
+              type="range"
+              min={35}
+              max={100}
+              step={5}
+              value={settings.overlayOpacity}
+              onChange={(e) => {
+                const val = Number(e.target.value);
+                onUpdateSettings({ overlayOpacity: val });
+                onSetOverlayOpacity(val);
+              }}
+              className="w-14 accent-emerald-400 cursor-pointer"
+            />
+            <span className="font-mono-tabular text-emerald-300 w-7 text-right">
+              {settings.overlayOpacity}%
+            </span>
+          </label>
         </div>
 
         {/* Right Quick Stealth Actions */}
@@ -756,6 +810,53 @@ export function InterviewOverlay({
             </button>
           </>
         )}
+        {sourceMode === 'speech' && !jumpOpen && (
+          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar flex-1 min-w-0">
+            {scripts.map((sc) => (
+              <button
+                key={sc.id}
+                type="button"
+                onClick={() => {
+                  setIsPlaying(false);
+                  onSelectScript(sc.id);
+                }}
+                className={`px-2 py-0.5 rounded text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 ${
+                  sc.id === activeScript?.id
+                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/70'
+                }`}
+              >
+                {sc.title}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="flex items-center gap-1 shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              setNewTitle('');
+              setNewContent('');
+              setAddModal('script');
+            }}
+            className="flex items-center gap-0.5 px-2 py-0.5 rounded bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-[10px] font-semibold whitespace-nowrap"
+          >
+            <Plus className="w-3 h-3" />
+            Add Script
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setNewTitle('');
+              setNewContent('');
+              setAddModal('kb');
+            }}
+            className="flex items-center gap-0.5 px-2 py-0.5 rounded bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 text-[10px] font-semibold whitespace-nowrap"
+          >
+            <Plus className="w-3 h-3" />
+            Add KB
+          </button>
+        </div>
       </div>
 
       {/* Live Keyword Search Results Dropdown */}
@@ -790,7 +891,7 @@ export function InterviewOverlay({
       )}
 
       {/* Main Content Area: Compact Bullets OR 120fps Teleprompter Roll */}
-      {settings.overlayViewMode === 'bullets' ? (
+      {!isRollActive ? (
         <div className="flex-1 overflow-y-auto px-4 py-3 space-y-2 relative">
           {!activeCard || activeCard.bullets.length === 0 ? (
             <p className="text-xs text-slate-500 py-4 text-center">
@@ -916,7 +1017,7 @@ export function InterviewOverlay({
 
       {/* Slim Bottom Transport & Status Strip */}
       <div className="h-9 shrink-0 px-3 border-t border-slate-800/90 bg-[#0B1222]/95 flex items-center justify-between gap-2 text-[11px]">
-        {settings.overlayViewMode === 'roll' ? (
+        {isRollActive ? (
           <div className="flex items-center gap-1.5">
             <button
               type="button"
@@ -1031,9 +1132,81 @@ export function InterviewOverlay({
     </div>
   );
 
+  const addModalNode = addModal ? (
+    <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!newTitle.trim() || !newContent.trim()) return;
+          if (addModal === 'script') {
+            onAddScript(newTitle.trim(), newContent.trim());
+            setSourceMode('speech');
+            onUpdateSettings({ overlayViewMode: 'roll' });
+            showToast('Added presentation script');
+          } else {
+            onAddCard(newTitle.trim(), newContent.trim());
+            setSourceMode('qa');
+            showToast('Added Q&A knowledge card');
+          }
+          setAddModal(null);
+        }}
+        className="w-full max-w-md rounded-xl border border-slate-700 bg-[#0F172A] p-4 shadow-2xl space-y-2.5"
+      >
+        <div className="flex items-center justify-between">
+          <h4 className="text-xs font-bold text-white">
+            {addModal === 'script' ? 'Add Presentation Script' : 'Add Knowledge Base / Q&A Card'}
+          </h4>
+          <button
+            type="button"
+            onClick={() => setAddModal(null)}
+            className="p-1 rounded text-slate-400 hover:text-white"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+        <input
+          type="text"
+          required
+          value={newTitle}
+          onChange={(e) => setNewTitle(e.target.value)}
+          placeholder={addModal === 'script' ? 'Script Title (e.g. PhD Defense)' : 'Question or Topic'}
+          className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
+        />
+        <textarea
+          required
+          rows={5}
+          value={newContent}
+          onChange={(e) => setNewContent(e.target.value)}
+          placeholder={addModal === 'script' ? 'Paste your speech script here...' : 'Paste your answer, facts, or bullet notes...'}
+          className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
+        />
+        <div className="flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={() => setAddModal(null)}
+            className="px-3 py-1 rounded-lg border border-slate-700 text-xs text-slate-300"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            className="px-3 py-1 rounded-lg bg-emerald-500 text-slate-950 text-xs font-bold"
+          >
+            Save &amp; Use
+          </button>
+        </div>
+      </form>
+    </div>
+  ) : null;
+
   // Inside native Windows Electron .exe: render the frameless overlay directly filling the compact HWND
   if (isDesktop) {
-    return overlayCard;
+    return (
+      <>
+        {overlayCard}
+        {addModalNode}
+      </>
+    );
   }
 
   // Inside Web Browser Preview: frame the compact webcam overlay at the top of a clean simulated desktop canvas
@@ -1115,6 +1288,7 @@ export function InterviewOverlay({
           </p>
         </div>
       </div>
+      {addModalNode}
     </div>
   );
 }

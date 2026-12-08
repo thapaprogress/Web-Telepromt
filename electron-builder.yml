@@ -11,7 +11,7 @@ files:
 asar: true
 win:
   icon: build/icon.ico
-  artifactName: "${productName}-${version}-${arch}-${target}.${ext}"
+  artifactName: "${productName}-Setup-${version}-${arch}.${ext}"
   target:
     - target: nsis
       arch:

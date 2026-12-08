@@ -24,6 +24,7 @@ import {
   RefreshCw,
   RotateCcw,
   Settings,
+  Shield,
   SlidersHorizontal,
   Sun,
   Timer,
@@ -32,6 +33,7 @@ import {
 import type {
   BroadcastSyncMessage,
   CountdownSeconds,
+  DesktopGlobalShortcutAction,
   EyelineStyle,
   KeyAction,
   KeyBindings,
@@ -72,6 +74,11 @@ export interface PrompterStageProps {
   onOpenMonitorClick?: (e: React.MouseEvent<HTMLAnchorElement>) => void;
   canInlineEdit?: boolean;
   detectedMeetingApp?: string | null;
+  isStealthStage?: boolean;
+  overlayOpacity?: number;
+  lastGlobalShortcut?: { action: DesktopGlobalShortcutAction; seq: number } | null;
+  onToggleStealthStage?: () => void;
+  onSetOverlayOpacity?: (opacity: number) => void;
   onUpdateSettings: (patch: Partial<PrompterSettings>) => void;
   onInlineEditScript?: (nextContent: string) => void;
   onRemoteScriptReceive?: (script: ScriptItem, sourceLabel?: string) => void;
@@ -116,6 +123,11 @@ export function PrompterStage({
   onOpenMonitorClick,
   canInlineEdit = true,
   detectedMeetingApp = null,
+  isStealthStage = false,
+  overlayOpacity = 88,
+  lastGlobalShortcut = null,
+  onToggleStealthStage,
+  onSetOverlayOpacity,
   onUpdateSettings,
   onInlineEditScript,
   onRemoteScriptReceive,
@@ -137,6 +149,18 @@ export function PrompterStage({
     lineIndex: number;
     draft: string;
   } | null>(null);
+
+  useEffect(() => {
+    if (!lastGlobalShortcut) return;
+    const { action } = lastGlobalShortcut;
+    if (action === 'togglePlay') {
+      setIsPlaying((v) => !v);
+    } else if (action === 'speedUp') {
+      onUpdateSettings({ wpm: Math.min(350, settings.wpm + 10) });
+    } else if (action === 'speedDown') {
+      onUpdateSettings({ wpm: Math.max(40, settings.wpm - 10) });
+    }
+  }, [lastGlobalShortcut, onUpdateSettings, settings.wpm]);
 
   const hudTimerRef = useRef<number | null>(null);
   const countdownTimerRef = useRef<number | null>(null);
@@ -799,7 +823,18 @@ export function PrompterStage({
 
   return (
     <div
-      className="fixed inset-0 bg-black text-white select-none overflow-hidden"
+      style={
+        isStealthStage
+          ? {
+              backgroundColor: `rgba(9, 13, 22, ${(
+                Math.max(0.35, Math.min(1, overlayOpacity / 100)) * 0.78
+              ).toFixed(2)})`,
+            }
+          : undefined
+      }
+      className={`fixed inset-0 text-white select-none overflow-hidden ${
+        isStealthStage ? 'backdrop-blur-[2px]' : 'bg-black'
+      }`}
       onMouseMove={pokeHud}
       onTouchStart={handleTouchStartStage}
       onTouchMove={handleTouchMoveStage}
@@ -1348,6 +1383,40 @@ export function PrompterStage({
           </div>
         ) : (
           <div className="flex items-center gap-1.5 shrink-0">
+            {onToggleStealthStage && (
+              <button
+                type="button"
+                onClick={onToggleStealthStage}
+                title="Toggle compact transparent Zoom stealth overlay (Ctrl+Shift+H hide, Ctrl+Shift+G click-through, Ctrl+Shift+Space play/pause)"
+                className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors whitespace-nowrap ${
+                  isStealthStage
+                    ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+                    : 'bg-slate-800/80 text-slate-300 border-slate-700 hover:text-white'
+                }`}
+              >
+                <Shield className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">{isStealthStage ? 'Stealth On' : 'Stealth'}</span>
+              </button>
+            )}
+            {isStealthStage && onSetOverlayOpacity && (
+              <label
+                title="Adjust transparent see-through opacity for Zoom"
+                className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900/80 border border-slate-700 text-[11px] text-slate-300 whitespace-nowrap"
+              >
+                <span>Opacity</span>
+                <input
+                  type="range"
+                  min={35}
+                  max={100}
+                  value={overlayOpacity}
+                  onChange={(e) => onSetOverlayOpacity(Number(e.target.value))}
+                  className="w-16 accent-emerald-400 cursor-pointer"
+                />
+                <span className="font-mono-tabular w-7 text-right text-emerald-300">
+                  {overlayOpacity}%
+                </span>
+              </label>
+            )}
             <a
               href={monitorHref}
               target="_blank"

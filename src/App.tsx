@@ -87,6 +87,8 @@ export default function App() {
     'scripts' | 'interview' | 'rundown'
   >('scripts');
   const [isRundownStage, setIsRundownStage] = useState<boolean>(false);
+  const [isStealthStage, setIsStealthStage] = useState<boolean>(false);
+  const [overlayInitialSource, setOverlayInitialSource] = useState<'speech' | 'qa'>('speech');
   const [remoteMonitorScript, setRemoteMonitorScript] =
     useState<ScriptItem | null>(() => initialMonitorSnapshot?.script ?? null);
   const [monitorSourceLabel, setMonitorSourceLabel] = useState<
@@ -707,13 +709,56 @@ export default function App() {
     <>
       {mode === 'interview-overlay' && !isMonitorWindow ? (
         <InterviewOverlay
+          scripts={studio.scripts}
+          activeScript={activeScript}
+          initialSource={overlayInitialSource}
           cards={studio.interviewCards}
           activeCardId={activeCard.id}
           settings={studio.settings}
           isDesktop={desktopStealth.isDesktop}
           stealthState={desktopStealth.stealthState}
           lastGlobalShortcut={lastGlobalShortcut}
+          onSelectScript={handleSelectScript}
+          onAddScript={(title, content) => {
+            const id = `script_${Date.now()}`;
+            setStudio((prev) => ({
+              ...prev,
+              scripts: [
+                {
+                  id,
+                  title,
+                  folder: 'Ph.D. Defense',
+                  createdAt: Date.now(),
+                  updatedAt: Date.now(),
+                  snapshots: [],
+                  content,
+                },
+                ...prev.scripts,
+              ],
+              activeScriptId: id,
+              folders: prev.folders.includes('Ph.D. Defense') ? prev.folders : [...prev.folders, 'Ph.D. Defense'],
+            }));
+          }}
           onSelectCard={handleSelectCard}
+          onAddCard={(question, answer) => {
+            const id = `card_${Date.now()}`;
+            setStudio((prev) => ({
+              ...prev,
+              interviewCards: [
+                {
+                  id,
+                  question,
+                  category: 'Custom KB',
+                  keywords: [question.split(' ')[0] || 'Custom'],
+                  bullets: [{ id: `b_${Date.now()}`, tag: 'Key Point', text: answer.slice(0, 140) }],
+                  fullScript: answer,
+                  updatedAt: Date.now(),
+                },
+                ...prev.interviewCards,
+              ],
+              activeCardId: id,
+            }));
+          }}
           onUpdateSettings={handleUpdateSettings}
           onSetCaptureProtection={(enabled) =>
             void desktopStealth.setCaptureProtection(enabled)
@@ -768,10 +813,21 @@ export default function App() {
           onUpdateSettings={handleUpdateSettings}
           onLaunchStage={() => {
             setIsRundownStage(false);
+            setIsStealthStage(false);
             setMode('stage');
+          }}
+          onLaunchStealthStage={() => {
+            setIsRundownStage(false);
+            setIsStealthStage(false);
+            setOverlayInitialSource('speech');
+            setMode('interview-overlay');
+            void desktopStealth.enterInterviewOverlay(
+              studio.settings.overlayWebcamPreset
+            );
           }}
           onLaunchRundown={() => {
             setIsRundownStage(true);
+            setIsStealthStage(false);
             setMode('stage');
           }}
           onLaunchInterviewOverlay={handleLaunchInterviewOverlay}
@@ -795,6 +851,25 @@ export default function App() {
           onOpenMonitorClick={handleOpenMonitorClick}
           canInlineEdit={!isMonitorWindow && !isRundownStage}
           detectedMeetingApp={desktopStealth.stealthState.detectedMeetingApp}
+          isStealthStage={isStealthStage}
+          overlayOpacity={desktopStealth.stealthState.overlayOpacity}
+          lastGlobalShortcut={lastGlobalShortcut}
+          onToggleStealthStage={() => {
+            setIsStealthStage((prev) => {
+              const next = !prev;
+              if (next) {
+                void desktopStealth.enterInterviewOverlay(
+                  studio.settings.overlayWebcamPreset
+                );
+              } else {
+                void desktopStealth.exitInterviewOverlay();
+              }
+              return next;
+            });
+          }}
+          onSetOverlayOpacity={(val) =>
+            void desktopStealth.setOverlayOpacity(val)
+          }
           onUpdateSettings={handleUpdateSettings}
           onInlineEditScript={(nextContent) =>
             handleUpdateScript(activeScript.id, { content: nextContent })
@@ -804,6 +879,10 @@ export default function App() {
             if (sourceLabel) setMonitorSourceLabel(sourceLabel);
           }}
           onExitStage={() => {
+            if (isStealthStage) {
+              setIsStealthStage(false);
+              void desktopStealth.exitInterviewOverlay();
+            }
             setIsRundownStage(false);
             setMode('editor');
           }}

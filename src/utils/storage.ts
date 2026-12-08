@@ -189,6 +189,248 @@ For my questions: what separates someone who succeeds from someone who truly exc
 
 export const SAMPLE_SCRIPTS: ScriptItem[] = [
   {
+    id: 'sample_sus_phd_defense',
+    title: 'SUS Ph.D. Defense (29 Slides · 20 Min)',
+    folder: 'Ph.D. Defense',
+    createdAt: 1735689500000,
+    updatedAt: 1735689500000,
+    snapshots: [],
+    content: `SLIDE 1
+
+Namaste and Good morning, Professors. Shitsurei itashimasu.
+My name is Progress Jung Thapa, from Nepal.
+To give you a quick background, I completed my Master's in Data Science from MBUST under the supervision of Prof. Gautam.
+Today, I am here to present my PhD proposal.
+But before I show you the technical details, the literature gaps, and the architecture, I want to share the personal motivation behind this project.
+
+
+SLIDE 2
+
+You see, we are trying to solve a generational, recurring challenge: monkey intrusion in farmland.
+This isn't just a modern problem—it has been passed down from generation to generation, where people use whatever tools they have available.
+Monkey intrusion causes a massive 40 to 45 percent crop loss in the mid-hill region of Nepal, and similar issues happen in aging rural Japan.
+In fact, the Nepal Forest Office recently announced they are hiring 20 people just for manual guarding.
+I wanted to change this. So, let me show you what I built during my Master's to solve this.
+
+
+SLIDE 3
+
+During my Master's, I built a system called 'Sentinel' on a Raspberry Pi 5.
+It runs YOLOv8n with INT8 quantization at 54.8 milliseconds, achieving 91.7 percent mAP, and combines Pose features with ResNet18-LSTM, using an HSMM, a Hidden Semi-Markov Model, as a smoother.
+In practice, the camera sees the monkey, detects it, analyzes its behavior, predicts what it will do, and sends an alert.
+Under the hood, 40 percent of the decision comes behavior probability, and 60 percent comes from visual probability—feeding into a fusion model that outputs a Risk Score. We also studied commercial ultrasonic repellers at 115 decibels and 4 Watts, published in IEEE ICTP 2026.
+Now, let's look at how Sentinel performed in real field tests.
+
+
+SLIDE 4
+
+Here is my measured Master's validation. As we see in the chart here:
+The fusion model raised accuracy from 71.2 percent to 82.9 percent in the first chart, and the HSMM cut label jitter by 86.6 percent over 672 hours in the second one.
+However, while running this, I hit four walls:
+First, I had only 10 aggression clips, requiring 50 hours of manual labeling.
+Second, my fusion used fixed 60/40 weights, failing in fog and night.
+Third, I only had open-loop Slack alerts with static sirens, which monkeys habituate to in 4.3 nights.
+And fourth, it was only single-node testing.
+Then I understood that solving all these limitations required a whole new framework.
+To design that framework, I went to the literature to find the exact research gaps.
+
+
+SLIDE 5
+
+When I conducted a detailed literature review in modeling and self-supervised learning, I found clear gaps.
+First, Prof. Gautam's 2021 IEEE GCCE Markov model lacked a boredom state—we can add habituation state h-t.
+Second, Sensoy's 2018 Evidential Deep Learning was never fused across RGB, Thermal, and Audio for fog dropout.
+Third, Ames's 2019 Control Barrier Function, CBF, was never applied to wildlife panic limits.
+And fourth, in my Master's ICTP 2026 work and in I-JEPA and Tent TTA, physics-safe tri-modal self-supervised learning was missing—we only had manual labeling.
+Next, I checked the literature in control and distributed hardware.
+
+
+SLIDE 6
+
+Crucially, there are also gaps in control and hardware.
+Blumstein (2016) documented habituation ecologically, without an online mathematical controller.
+Agrawal's Thompson Sampling assumes stationary rewards, and Altman's CMDP plus Schulman's PPO were never coupled with troop social contagion or a welfare budget.
+On hardware, McMahan's FedAvg needs 93.5 megabytes—taking 130 hours at 200 bytes per second, which violates Japan's ARIB STD-T108 920 megahertz 10 percent duty law. Hu's LoRA and Prof. Gautam's Tensai Gothalo solar router have not yet been combined into an event-triggered 5-node mesh.
+Putting my Master's walls and these literature gaps together gives us one continuous story.
+
+
+SLIDE 7
+
+These literature reviews gave me the interconnection map from my Master's field limitations directly to four PhD pillars.
+As you can see in the figure, it is divided into 4 Pillars: green badges mark my measured Master's work, and amber badges mark the falsifiable PhD hypotheses we will discuss next.
+This brings me directly to my Problem Statement and Main Research Question.
+
+
+SLIDE 8
+
+So, let me begin my PhD proposal. My main goal is to address these limitations.
+The central question I am asking is:
+"How can an Adaptive Cyber-Physical Framework be designed in order to mitigate human-wildlife conflicts under uncertain and dynamically changing environmental and wildlife behavioral conditions?"
+Here, we map three parts: "Uncertain Environment" (fog and seasons), "Dynamic Wildlife Behavior" (habituation), and "Adaptive CPS Design" (5-node mesh).
+To tackle this massive question, I broke it into four specific sub-questions: RQ1 to RQ4.
+
+
+SLIDE 9
+
+To tackle this main question, I subdivided the problem into four Research Questions—RQ1 through RQ4—mapped one-to-one to Gaps 1 through 4, and targeting three focused papers over three years.
+Before diving into each RQ, let me define what ACPF means.
+
+
+SLIDE 10
+
+Let me introduce ACPF—the Adaptive Cyber-Physical Framework.
+ACPF is made of 5 elements:
+P is the Physical Process: Nagano orchard, macaques, and terrain.
+S is the Sensing Layer: RGB, Thermal, and Audio.
+Z-S-S-L is the Representation Layer: Self-Supervised Learning.
+C-opt is the Control Layer: Constrained Markov Decision Process plus CBF.
+And N-mesh is the Communication Layer: 920 megahertz LoRA Mesh.
+They work together across three nested loops—Belief Loop U1, SSL Loop U2, and Policy Loop U3—making a self-improving closed-loop model.
+Now let's look at the complete ACPF scientific architecture.
+
+
+SLIDE 11
+
+This slide shows the ACPF Scientific Architecture, pointing out exactly where RQ1, RQ2, RQ3, and RQ4 are addressed and what we are doing in each module—while anchoring everything in my Master's Sentinel pipeline at the bottom layer.
+Let's trace how this architecture runs step-by-step in real time.
+
+
+SLIDE 12
+
+In this figure, we see that runtime follows a 6-stage scientific closed loop, showing where each Research Question gets addressed:
+Tri-modal sensing enters Evidential Fusion, then Wildlife-JEPA, then HA-POMDP Belief, then Safe CMDP plus Zero-Harm CBF, and finally LoRA actuation—closing right back on the observable animal response.
+Now let's dive into Pillar 1, which starts with RQ1.
+
+
+SLIDE 13
+
+Let's dive into Pillar 1, which answers RQ1 with three equations:
+First, the HA-POMDP adds habituation h-t—observed via retreat latency tau and flight initiation distance, FID—to restore Markovity.
+Second is Evidential uncertainty u-m, where in fog (u-R-G-B equals 0.92), we shift trust away from blinded RGB to Thermal and Audio, holding 0.86 accuracy.
+Third is the Zero-Harm CBF, which caps deterrence at SPL 85 decibels or less, 20 percent duty or less, and blocks panic near Nagano roads and cliffs.
+Here is the scientific workflow showing how Pillar 1 executes.
+
+
+SLIDE 14
+
+This slide shows the scientific architecture of Pillar 1 in detail: tri-modal inputs enter Evidential Fusion, update the HA-POMDP belief, and pass through the Zero-Harm CBF gate, with every variable mathematically defined.
+And here is the fog performance curve and motivation for Paper 1.
+
+
+SLIDE 15
+
+The figure here shows something striking: a fixed 60/40 model collapses to 0.35 in dense fog, while Evidential Fusion holds at 0.86.
+This is my main motive for Paper 1 in Year 1—solving the limitations of Gautam 2021, Sensoy 2018, and Ames 2019.
+Moving on to Pillar 2 and Research Question 2.
+
+
+SLIDE 16
+
+Moving on to Pillar 2. RQ2 asks: "Can physics-consistent self-supervised learning plus online edge adaptation achieve supervised accuracy on rare behaviors at 10 percent or fewer labels and transfer across sites?"
+First, Wildlife-JEPA predicts future animal motion in latent space instead of wasting capacity on swaying leaves.
+Second, Tri-Modal InfoNCE aligns RGB, Thermal, and Audio without harmful flips, preserving Direction of Arrival.
+And third, Edge Tent TTA updates LayerNorm on Raspberry Pi 5 during Nagano snow and fog.
+Let's see the step-by-step schematic for Pillar 2.
+
+
+SLIDE 17
+
+In this scientific schematic, we see the pipeline working with mathematics:
+In the first box, 5 hours of labels plus 672 hours of unlabelled streams flow into Wildlife-JEPA, then Tri-Modal InfoNCE, and finally confidence-gated Edge Tent TTA for Nepal-to-Nagano transfer.
+And here is our label-efficiency curve for Paper 2.
+
+
+SLIDE 18
+
+In this slide, paired with Edge TTA, it learns rare pre-raid behaviors while cutting manual labeling by 90 percent.
+Our hypothesis curve predicts cutting annotation from 50 hours down to 5 hours, achieving at least 80 percent cross-site transfer—and this is my motivation for Paper 2 in Year 2, extending I-JEPA and Tent.
+Now, moving to Pillar 3, how we stop animal habituation.
+
+
+SLIDE 19
+
+Now, moving to Pillar 3, which is RQ3: "Can a habituation-aware constrained policy delay deterrent failure while respecting a hard animal-welfare budget?"
+Standard bandits burn out the loudest siren in 3.5 nights because monkeys habituate quickly to a repeated cue.
+To solve this, Contextual Thompson Sampling plus Safe CMDP rotates stimuli using h-t, extending longevity to 9.40 nights—2.2 times longer—while dual lambda-star tracks the shadow price of animal welfare, meaning apples saved per unit of animal stress.
+Here is the control workflow diagram for Pillar 3.
+
+
+SLIDE 20
+
+This schematic shows the workflow in detail, where belief b-t and habituation h-t drive Thompson Sampling and Safe CMDP inside the Zero-Harm CBF gate, with exact mathematical expressions.
+And here is the longevity curve driving Paper 3.
+
+
+SLIDE 21
+
+In this figure, we see naive bandits drop fastest at 3.5 nights, fixed sirens at 4.27 nights, while our Safe CMDP reaches 9.40 nights.
+This gives my third motivation—to publish Paper 3 in Year 3, extending Agrawal's Thompson Sampling and Altman's CMDP into a calibrated habituation Digital Twin.
+Finally, let's look at Pillar 4: our distributed edge hardware.
+
+
+SLIDE 22
+
+Finally, we arrive at RQ4: "Can all three loops close on a 5-node Nagano mesh at 2 Watts or less per node, 200 bytes per second LoRa under ARIB STD-T108, and 2.5 seconds or less warning lead?"
+Our Raspberry Pi 5 INT8 loop closes in 186.8 milliseconds—13.4 times faster than 2.5 seconds—Rank-4 LoRA compresses sync to 0.14 megabytes, taking 11.7 minutes airtime versus 130 hours for FedAvg, and 32 Watt solar plus 180 Watt-hour lithium-iron-phosphate batteries power 3 snowy Nagano winter days.
+Let's see the hardware and networking schematic for Pillar 4.
+
+
+SLIDE 23
+
+This figure shows the detailed mathematics and workflow of our ACPF networking layer—how 5 solar nodes coordinate in real time under Japan's 920 megahertz ARIB STD-T108 law.
+Now, how do we validate the entire system safely in 3 stages?
+
+
+SLIDE 24
+
+For scientific validation, I have three stages:
+Stage 1: Building our Digital Twin Agent-Based Model alongside Suwa University animal ethics committee and Chino municipal permits.
+Stage 2: Running 5-node Hardware-in-the-Loop dropout tests from 0 to 40 percent, and 1-node kill tests achieving HOTA tracking score of 0.62 or higher.
+Stage 3: Testing in the real Nagano orchard across Seasons 1 and 2 with 5 random seeds and paired bootstrap confidence intervals.
+To keep my research honest, every pillar also has pre-registered falsifiers.
+
+
+SLIDE 25
+
+To make my thesis scientifically disciplined, every pillar has an explicit falsifier and a publishable fallback.
+That is the most important safeguard of my PhD thesis that I need to stay consciously aware of every year—even if a field hypothesis is falsified on calibration error, n-fifty longevity, Macro-F1, or HOTA tracking score, we still produce a rigorous, publishable IEEE or Elsevier paper.
+Now let's look at my 36-month, 12-quarter execution roadmap.
+
+
+SLIDE 26
+
+This is my overall 36-month timeline from April 2027 to March 2030:
+Year 1: Deliver HA-POMDP plus CBF theory, Digital Twin, Season 1 data, and Paper 1.
+Year 2: Deliver Wildlife-JEPA SSL, Nepal-to-Nagano transfer, and Paper 2.
+Year 3: Run Season 2 closed-loop field trials, Paper 3, and the PhD Dissertation Defense.
+Here are the key reference papers supporting each part of this work.
+
+
+SLIDE 27
+
+Slide 27 consolidates all 7 reference groups behind our ACPF model:
+My M.Sc. Sentinel baseline [1], Prof. Gautam's SUS lab lineage [2], ecology, evidential uncertainty, and CBF safety for Paper 1 [3 and 4], latent SSL and TTA for Paper 2 [5], and anti-habituation CMDP plus 920 megahertz LoRA for Paper 3 [6 and 7].
+To wrap up, I built an interactive mind-map for our Q&A.
+
+
+SLIDE 28
+
+This is the overall interactive mind-map of the ACPF system—showing every component, formula, and workflow at a glance. During Q&A, I can click any node to jump straight back to any slide you want to examine.
+And finally, here are our scope guardrails and closing summary.
+
+
+SLIDE 29
+
+In closing, strict scope guardrails—no UAVs and no multi-species expansion—keep us on schedule for 36 months.
+I bring a 672-hour proven Master's system, clear literature alignment, and a falsifiable 4-pillar ACPF plan.
+My work moves the field from manual guarding—Nepal's 40 to 45 percent crop loss and 20 watchers—to proactive, ethical wildlife deterrence in Nagano, balancing crop protection with animal welfare.
+I would like to sincerely thank Prof. Gautam, the faculty at Suwa University of Science, and my collaborators.
+Thank you so much, Professors, for your time and attention. Shitsurei itashimasu. I am now open to your questions.
+
+[SMILE / BREATHE]
+`,
+  },
+  {
     id: 'sample_yt_tech_review',
     title: 'YouTube Tech Review Intro',
     folder: 'YouTube',
@@ -421,10 +663,21 @@ export function validateAndNormalizeStudioState(
       : {}),
   };
 
+  // Ensure pre-loaded SUS Ph.D. Defense script is always available even for returning users with cached state
+  const phdSample = SAMPLE_SCRIPTS.find((s) => s.id === 'sample_sus_phd_defense');
+  const existingIdx = validScripts.findIndex((s) => s.id === 'sample_sus_phd_defense');
+  let finalScripts = validScripts;
+  let finalActiveId = validActiveId;
+  if (phdSample && existingIdx === -1) {
+    finalScripts = [phdSample, ...validScripts];
+    folderSet.add(phdSample.folder);
+    finalActiveId = phdSample.id;
+  }
+
   return {
     version: SCHEMA_VERSION,
-    scripts: validScripts,
-    activeScriptId: validActiveId,
+    scripts: finalScripts,
+    activeScriptId: finalActiveId,
     folders: Array.from(folderSet),
     rundownScriptIds,
     interviewCards,
