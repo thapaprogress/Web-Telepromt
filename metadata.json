@@ -1,0 +1,11 @@
+{
+  "name": "CueGlass Teleprompter Studio",
+  "description": "Offline-first broadcast web teleprompter studio with 120fps GPU scrolling, optical beam-splitter mirroring, and voice-activated speech tracking.",
+  "requestFramePermissions": [
+    "microphone",
+    "camera"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
